@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI StudyMate — Smart Notes &amp; Flashcards</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" href="/favicon.ico">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div class="app-shell">
+        <!-- Welcome Section -->
+        <header class="welcome-header">
+            <div class="welcome-brand">
+                <div class="brand-badge" aria-hidden="true">AI</div>
+                <div>
+                    <h1>AI StudyMate</h1>
+                    <p class="welcome-subtitle">
+                        Convert your study notes into one concise summary and 10 active-recall flashcards.
+                    </p>
+                </div>
+            </div>
+            <div class="welcome-steps" aria-label="How it works">
+                <span class="step-pill">1. Add Notes</span>
+                <span class="step-pill">2. Generate</span>
+                <span class="step-pill">3. Flip &amp; Save</span>
+            </div>
+        </header>
+
+        <!-- Global Status Banner (Loading / Success / Error) -->
+        <div id="status-banner" class="status-banner hidden" role="status" aria-live="polite">
+            <div class="status-content">
+                <span id="status-spinner" class="spinner hidden" aria-hidden="true"></span>
+                <span id="status-message"></span>
+            </div>
+            <button id="status-dismiss" type="button" class="status-dismiss" aria-label="Dismiss message">&times;</button>
+        </div>
+
+        <!-- Main Productivity Dashboard -->
+        <main class="dashboard-grid">
+            <!-- Left Column: Input + Saved Materials -->
+            <div class="left-column">
+                <!-- Create Study Material Section -->
+                <section class="panel" aria-labelledby="create-heading">
+                    <div class="panel-header">
+                        <h2 id="create-heading">Create Study Material</h2>
+                        <button id="clear-form-btn" type="button" class="btn btn-ghost btn-sm">Clear</button>
+                    </div>
+
+                    <form id="study-form" novalidate>
+                        <div class="form-group">
+                            <label for="topic-title">Topic Title</label>
+                            <input
+                                id="topic-title"
+                                name="title"
+                                type="text"
+                                maxlength="255"
+                                placeholder="e.g., Operating Systems — Process Scheduling"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <div class="label-row">
+                                <label for="notes-content">Study Notes</label>
+                                <div class="upload-controls">
+                                    <input
+                                        id="txt-file-input"
+                                        type="file"
+                                        accept=".txt,text/plain"
+                                        class="visually-hidden"
+                                    >
+                                    <button id="upload-btn" type="button" class="btn btn-secondary btn-sm">
+                                        Upload .txt
+                                    </button>
+                                </div>
+                            </div>
+                            <p id="file-info" class="file-info hidden"></p>
+                            <textarea
+                                id="notes-content"
+                                name="content"
+                                rows="9"
+                                placeholder="Paste your lecture notes or upload a .txt file (at least 20 characters)..."
+                                required
+                            ></textarea>
+                            <div class="input-meta">
+                                <span>Plain text notes up to 50,000 characters</span>
+                                <span id="char-count">0 chars</span>
+                            </div>
+                        </div>
+
+                        <button id="generate-btn" type="submit" class="btn btn-primary btn-full">
+                            <span id="generate-btn-spinner" class="spinner spinner-light hidden" aria-hidden="true"></span>
+                            <span id="generate-btn-text">Generate Study Material</span>
+                        </button>
+                    </form>
+                </section>
+
+                <!-- Saved Study Materials Section -->
+                <section class="panel" aria-labelledby="saved-heading">
+                    <div class="panel-header">
+                        <div class="title-with-badge">
+                            <h2 id="saved-heading">Saved Study Materials</h2>
+                            <span id="saved-count" class="count-badge">0</span>
+                        </div>
+                        <button id="refresh-notes-btn" type="button" class="btn btn-ghost btn-sm">Refresh</button>
+                    </div>
+
+                    <div id="saved-loading" class="muted-state hidden">Loading saved study materials...</div>
+                    <div id="saved-empty" class="muted-state">
+                        No saved study materials yet. Generate a study set and click <strong>Save Study Material</strong> to store it here.
+                    </div>
+                    <ul id="saved-notes-list" class="saved-list" aria-label="Saved study notes"></ul>
+                </section>
+            </div>
+
+            <!-- Right Column: Generated Summary + Flashcard Viewer -->
+            <div class="right-column">
+                <!-- Empty Viewer State -->
+                <section id="viewer-empty" class="panel empty-viewer">
+                    <div class="empty-illustration" aria-hidden="true">&#128218;</div>
+                    <h2>Ready to Study</h2>
+                    <p>
+                        Enter a topic title and paste your notes (or upload a <code>.txt</code> file), then click
+                        <strong>Generate Study Material</strong> to create a concise summary and 10 interactive flashcards.
+                    </p>
+                </section>
+
+                <!-- Active Study Workspace -->
+                <div id="study-workspace" class="study-workspace hidden">
+                    <!-- Generated Summary Section -->
+                    <section class="panel" aria-labelledby="summary-heading">
+                        <div class="panel-header summary-header">
+                            <div>
+                                <div class="title-with-badge">
+                                    <h2 id="viewer-title">Study Topic</h2>
+                                    <span id="draft-badge" class="status-pill status-pill-draft">Unsaved Draft</span>
+                                </div>
+                                <p id="summary-heading" class="section-kicker">Concise Summary</p>
+                            </div>
+                            <button id="save-btn" type="button" class="btn btn-success">
+                                <span id="save-btn-spinner" class="spinner spinner-light hidden" aria-hidden="true"></span>
+                                <span id="save-btn-text">Save Study Material</span>
+                            </button>
+                        </div>
+                        <p id="summary-text" class="summary-body"></p>
+                    </section>
+
+                    <!-- Flashcard Viewer Section -->
+                    <section class="panel" aria-labelledby="flashcards-heading">
+                        <div class="panel-header">
+                            <h2 id="flashcards-heading">Flashcard Viewer</h2>
+                            <div class="card-meta-badges">
+                                <span id="card-side-badge" class="side-badge">Question</span>
+                                <span id="card-counter" class="count-badge">1 / 10</span>
+                            </div>
+                        </div>
+
+                        <div class="progress-track" aria-hidden="true">
+                            <div id="card-progress-fill" class="progress-fill"></div>
+                        </div>
+
+                        <div class="flashcard-stage">
+                            <div
+                                id="flashcard-card"
+                                class="flashcard"
+                                tabindex="0"
+                                role="button"
+                                aria-pressed="false"
+                                aria-label="Flashcard. Press Enter or click to flip between question and answer."
+                            >
+                                <div class="flashcard-face flashcard-front">
+                                    <span class="face-label">Question</span>
+                                    <p id="card-question" class="face-text"></p>
+                                    <span class="face-hint">Click card or press Flip to reveal answer</span>
+                                </div>
+                                <div class="flashcard-face flashcard-back">
+                                    <span class="face-label">Answer</span>
+                                    <p id="card-answer" class="face-text"></p>
+                                    <span class="face-hint">Click card or press Flip to return to question</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flashcard-controls">
+                            <button id="prev-card-btn" type="button" class="btn btn-secondary">
+                                &larr; Previous
+                            </button>
+                            <button id="flip-card-btn" type="button" class="btn btn-primary">
+                                Flip Card
+                            </button>
+                            <button id="next-card-btn" type="button" class="btn btn-secondary">
+                                Next &rarr;
+                            </button>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="/js/app.js"></script>
+</body>
+</html>
